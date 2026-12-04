@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Газипаша в 3D · GZP</title>
+<style>
+:root{color-scheme:dark;--bg:#10191e;--panel:#17242a;--map:#15262e;--ink:#f2ecdc;--muted:#a9b5b4;--sub:#8faaa9;--line:#334344;--mint:#9ce3ce;--orange:#ffd094}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+button,a{-webkit-tap-highlight-color:transparent}
+button{color:inherit;font:inherit;cursor:pointer}
+a{color:inherit;text-underline-offset:.18em}
+button:focus-visible,a:focus-visible,.stage:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.shell{max-width:1760px;margin:0 auto;padding:24px clamp(16px,3vw,48px) 15px}
+.masthead{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:19px}
+.tag{color:var(--mint);font-size:10px;font-weight:650;letter-spacing:.18em;text-transform:uppercase}
+h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(42px,5.1vw,76px);letter-spacing:-.05em;line-height:.98;margin:6px 0 0}
+.header-note{padding-bottom:3px;color:var(--muted);font-size:13px;text-align:right}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 302px;gap:14px}
+.stage,.panel{border:1px solid var(--line);border-radius:16px;min-width:0}
+.stage{position:relative;overflow:hidden;height:clamp(495px,calc(100dvh - 172px),840px);background:radial-gradient(ellipse at 42% 34%,#294049 0%,#192e37 47%,#14242d 79%);touch-action:none;isolation:isolate}
+.stage-canvas,.marker-layer{position:absolute;inset:0}
+.stage-canvas canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage.dragging canvas{cursor:grabbing}
+.marker-layer{pointer-events:none}
+.marker{position:absolute;transform:translate(-9px,calc(-50% - 1px));display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;pointer-events:auto;white-space:nowrap;z-index:2}
+.marker[hidden],.sea-name[hidden],.status[hidden]{display:none}
+.dot{width:16px;height:16px;border-radius:50%;border:1.5px solid #222b26;background:#f0dcad;box-shadow:0 0 0 1px #fff5da8c,0 2px 6px #152027a0;flex:none}
+.marker[data-kind="airport"] .dot{background:var(--orange);width:18px;height:18px}
+.marker[data-kind="coast"] .dot{background:var(--mint);width:13px;height:13px;margin-left:2px}
+.marker-text{background:#14272aef;border:1px solid #cde2d24d;color:#fff4dd;font-size:12px;font-weight:650;padding:3px 7px;border-radius:5px;box-shadow:0 2px 5px #1118}
+.marker.lead .marker-text{color:#1b211e;background:var(--orange);border-color:#ffe4b2}
+.marker:hover .marker-text,.marker:focus-visible .marker-text{background:#2c4b50}
+.marker.lead:hover .marker-text,.marker.lead:focus-visible .marker-text{background:#ffe5bd}
+.sea-name{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#c0e0dfb8;font-size:clamp(8px,1vw,11px);letter-spacing:.19em;font-weight:650;pointer-events:none}
+.map-hint{position:absolute;z-index:3;top:15px;left:15px;padding:7px 10px;border:1px solid #71939247;border-radius:7px;background:#102127e8;color:#d0dfda;font-size:11px;pointer-events:none}
+.map-controls{position:absolute;z-index:4;right:13px;top:13px;display:grid;gap:5px}
+.map-controls button{display:grid;place-items:center;width:37px;height:36px;border:1px solid #72909368;border-radius:7px;background:#13272eea;font-size:22px;line-height:1}
+.map-controls button:hover{background:#28434a}
+.map-controls .compass{position:relative;height:45px;padding:0;font:600 10px system-ui;color:var(--mint)}
+.compass-inner{display:grid;gap:1px;justify-items:center;transform-origin:center}
+.arrow{border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:10px solid var(--mint);width:0}
+.map-scale{position:absolute;z-index:3;bottom:15px;left:15px;text-align:center;color:#e3e7d9;font-size:10px;font-weight:650;text-shadow:0 1px 5px #102127;pointer-events:none}
+.scale-rule{border:1px solid #e3e7d9;border-top:0;width:54px;height:5px;margin:1px auto 0}
+.status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:35px;background:#192a30;z-index:6}
+.panel{display:flex;flex-direction:column;background:var(--panel);padding:19px 16px 16px;gap:15px}
+.panel h2,.panel h3{margin:0;font-size:12px;letter-spacing:.105em;text-transform:uppercase;color:#b9cbca;font-weight:700}
+.places{display:grid;gap:5px;margin-top:8px}
+.place{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid transparent;background:transparent;padding:9px 9px;border-radius:8px;line-height:1.18}
+.place:hover{background:#23363b}
+.place[aria-pressed="true"]{border-color:#476368;background:#22383b}
+.place .place-title{display:block;font-size:13px;font-weight:650}
+.place small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.place-glyph{display:grid;place-items:center;width:22px;height:22px;color:var(--mint);font-size:16px;flex:none}
+.place[data-kind="airport"] .place-glyph{color:var(--orange)}
+.detail{margin:0;padding:13px 10px 0;border-top:1px solid var(--line)}
+.detail-title{display:block;font-size:14px;font-weight:650;color:var(--mint)}
+.detail p{margin:5px 0 0;color:#c5cfcb;font-size:12px}
+.detail .coords{font-size:10px;color:var(--sub);font-variant-numeric:tabular-nums;margin-top:8px}
+.controls{margin-top:auto;border-top:1px solid var(--line);padding:14px 9px 0}
+.switches{display:grid;gap:7px;margin-top:9px}
+.switch{display:flex;align-items:center;gap:8px;font-size:12px;color:#cad3cc;cursor:pointer}
+.switch input{accent-color:var(--mint);margin:0;width:15px;height:15px}
+.legend{display:flex;gap:11px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 9px 0;font-size:10px;color:#c0cecc}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:11px;height:3px;border-radius:2px;background:#efb55b}
+.legend span:nth-child(2) i{background:#a5b0aa}
+.legend span:nth-child(3) i{background:#e2d4b8;height:8px;width:8px}
+.footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 12px;color:var(--muted);font-size:10px;margin:10px 1px 0}
+.sources{display:flex;flex-wrap:wrap;gap:5px 10px}
+@media(max-width:850px){
+  .layout{grid-template-columns:minmax(0,1fr) 232px;gap:10px}
+  .header-note{font-size:11px}
+  .panel{padding:14px 10px;gap:11px}
+}
+@media(max-width:660px){
+  .shell{padding:17px 11px 12px}
+  .masthead{margin-bottom:13px;gap:8px}
+  h1{font-size:clamp(41px,10.5vw,63px)}
+  .tag{font-size:9px}
+  .header-note{font-size:9px;max-width:104px}
+  .layout{display:block}
+  .stage{height:clamp(340px,56dvh,540px)}
+  .panel{margin-top:9px;padding:13px 10px;gap:9px;border-radius:11px}
+  .places{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+  .place{padding:7px 4px;gap:4px}
+  .place .place-title{font-size:12px}
+  .place-glyph{width:16px;font-size:13px}
+  .switches{display:flex;flex-wrap:wrap;gap:9px}
+  .controls{padding-top:10px}
+  .detail{padding-top:9px}
+  .map-controls{top:9px;right:9px}
+  .map-hint{top:10px;left:9px;font-size:9px;padding:5px 7px}
+  .map-controls button{width:34px;height:34px;font-size:19px}
+  .map-controls .compass{height:41px}
+  .marker-text{font-size:9px;padding:2px 4px}
+  .marker{gap:4px;transform:translate(-6px,-50%)}
+  .marker .dot,.marker[data-kind="airport"] .dot{width:12px;height:12px}
+  .marker[data-kind="coast"] .dot{width:10px;height:10px;margin-left:1px}
+  .sea-name{letter-spacing:.12em}
+  .footer{font-size:9px}
+}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="masthead">
+    <div><div class="tag">Анталья · Турция</div><h1>Газипаша в 3D</h1></div>
+    <div class="header-note">Город, аэропорт и побережье<br>Участок 10,7 × 10,9 км</div>
+  </header>
+  <div class="layout">
+    <section class="stage" tabindex="0" aria-label="Интерактивная трёхмерная карта">
+      <div class="stage-canvas"></div>
+      <div class="marker-layer"></div>
+      <div class="map-hint">Потяните, чтобы повернуть</div>
+      <div class="map-controls">
+        <button class="compass" type="button" aria-label="Вернуть север наверх" title="Ориентировать на север"><span class="compass-inner"><span>С</span><i class="arrow"></i></span></button>
+        <button data-zoom="in" type="button" aria-label="Приблизить" title="Приблизить">+</button>
+        <button data-zoom="out" type="button" aria-label="Отдалить" title="Отдалить">−</button>
+      </div>
+      <div class="map-scale"><span class="scale-label"></span><div class="scale-rule"></div></div>
+      <div class="status" role="status">Загружаем 3D-карту…</div>
+    </section>
+    <aside class="panel" aria-label="Панель карты">
+      <section>
+        <h2>Куда смотреть</h2>
+        <div class="places">
+          <button type="button" class="place" data-view="overview" aria-pressed="true"><span class="place-glyph" aria-hidden="true">⌖</span><span><span class="place-title">Вся карта</span><small>Общий вид</small></span></button>
+        </div>
+      </section>
+      <div class="detail" aria-live="polite">
+        <span class="detail-title">Побережье Газипаши</span>
+        <p>Выберите место на карте или в списке, чтобы приблизиться.</p>
+        <p class="coords" hidden></p>
+      </div>
+      <section class="controls">
+        <h3>Слои карты</h3>
+        <div class="switches">
+          <label class="switch"><input type="checkbox" data-layer="buildings" checked> Здания</label>
+          <label class="switch"><input type="checkbox" data-layer="roads" checked> Дороги</label>
+          <label class="switch"><input type="checkbox" data-layer="labels" checked> Подписи</label>
+        </div>
+      </section>
+      <div class="legend"><span><i></i>D400</span><span><i></i>Лётное поле</span><span><i></i>Здания</span></div>
+    </aside>
+  </div>
+  <footer class="footer">
+    <div class="sources"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф © Mapzen / AWS Terrain Tiles</a><a href="https://www.dhmi.gov.tr/AIPDocuments/LT_AD_2_LTFG_ADC_en.pdf">Схема аэродрома DHMİ</a></div>
+    <span>Рельеф ×1,65 · Высоты зданий преимущественно оценочные</span>
+  </footer>
+</main>
+<script type="module">
+@@THREE@@
+const compressedData = '@@DATA@@';
+const stage = document.querySelector('.stage');
+const status = document.querySelector('.status');
+const radians = Math.PI / 180;
+const small = matchMedia('(max-width: 660px)');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const limit = (x, min, max) => Math.min(max, Math.max(min, x));
+const bytes = (encoded) => Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0));
+const fieldOfView = () => stage.clientWidth < 590 ? 47 : 42;
+
+async function init() {
+  const decompressed = new Blob([bytes(compressedData)]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const data = await new Response(decompressed).json();
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.domElement.setAttribute('aria-hidden', 'true');
+  stage.querySelector('.stage-canvas').append(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42,1,6,95000);
+  camera.up.set(0,0,1);
+  scene.add(new THREE.HemisphereLight('#e7f2ef','#abb198',2.08));
+  const sunlight = new THREE.DirectionalLight('#fff0d3',2.25);
+  sunlight.position.set(-6200,3250,6900);
+  scene.add(sunlight);
+  const groups = {};
+  const srgb = new Float32Array(256).map((_, n) => n/255 <= 0.04045 ? n/255/12.92 : ((n/255+0.055)/1.055)**2.4);
+  for (const layer of data.meshes) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(bytes(layer.p).buffer),3));
+    geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(bytes(layer.i).buffer),1));
+    if (layer.c) {
+      const encoded = bytes(layer.c);
+      const color = new Float32Array(encoded.length);
+      for (let k=0;k<encoded.length;k++) color[k]=srgb[encoded[k]];
+      geometry.setAttribute('color',new THREE.BufferAttribute(color,3));
+    }
+    geometry.computeVertexNormals();
+    const material = new THREE.MeshStandardMaterial({ color: '#'+layer.color, vertexColors: Boolean(layer.c), roughness: .86 });
+    const object = new THREE.Mesh(geometry,material);
+    if (!groups[layer.group]) {
+      groups[layer.group] = new THREE.Group();
+      scene.add(groups[layer.group]);
+    }
+    groups[layer.group].add(object);
+  }
+  function overview() {
+    const next={x:0,y:170,z:45,dist:0,bearing:-148,pitch:52};
+    const a=next.bearing*radians,p=next.pitch*radians;
+    const tangent=Math.tan(fieldOfView()*radians/2)*.91;
+    const aspect=stage.clientWidth/stage.clientHeight;
+    const [west,south,east,north]=data.extent;
+    for(const x of [west,east]) for(const y of [south,north]) for(const z of [-122,880]) {
+      const dx=x-next.x,dy=y-next.y,dz=z-next.z;
+      const along=dx*Math.sin(a)+dy*Math.cos(a);
+      const depth=along*Math.cos(p)+dz*Math.sin(p);
+      const right=-dx*Math.cos(a)+dy*Math.sin(a);
+      const up=-along*Math.sin(p)+dz*Math.cos(p);
+      next.dist=Math.max(next.dist,depth+Math.max(Math.abs(right)/(tangent*aspect),Math.abs(up)/tangent));
+    }
+    return next;
+  }
+  let view = overview();
+  let active = 'overview';
+  let labelsVisible = true;
+  let transform = null;
+  let frame = 0;
+  let width = 0, height = 0;
+  const markers = document.querySelector('.marker-layer');
+  const sea = document.createElement('span');
+  sea.className='sea-name';
+  sea.textContent='СРЕДИЗЕМНОЕ МОРЕ';
+  markers.append(sea);
+  const placelist = document.querySelector('.places');
+  const pointElements = data.points.map((point) => {
+    const marker = document.createElement('button');
+    marker.type = 'button';
+    marker.className = 'marker' + (point.kind === 'airport' ? ' lead' : '');
+    marker.dataset.kind = point.kind;
+    marker.setAttribute('aria-label','Приблизить: '+point.name);
+    const dot = document.createElement('span');
+    dot.className='dot';
+    const name = document.createElement('span');
+    name.className='marker-text';
+    name.textContent=point.name;
+    marker.append(dot,name);
+    marker.addEventListener('click',() => focus(point.id));
+    markers.append(marker);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'place';
+    button.dataset.view = point.id;
+    button.dataset.kind = point.kind;
+    button.setAttribute('aria-pressed','false');
+    const glyph=document.createElement('span');
+    glyph.className='place-glyph';
+    glyph.setAttribute('aria-hidden','true');
+    glyph.textContent=point.kind==='airport'?'✈︎':point.kind==='city'?'◆':'◉';
+    const label=document.createElement('span');
+    const labelTitle=document.createElement('span');
+    labelTitle.className='place-title';
+    labelTitle.textContent=point.name;
+    const labelSub=document.createElement('small');
+    labelSub.textContent=point.subtitle;
+    label.append(labelTitle,labelSub);
+    button.append(glyph,label);
+    placelist.append(button);
+    return { point, marker };
+  });
+  const pointVector = new THREE.Vector3();
+  const look = new THREE.Vector3();
+  const compass = document.querySelector('.compass-inner');
+  const scaleLabel = document.querySelector('.scale-label');
+  const scaleRule = document.querySelector('.scale-rule');
+  const overviewDescription = 'Выберите место на карте или в списке, чтобы приблизиться.';
+
+  function project(element,x,y,z) {
+    pointVector.set(x,y,z).project(camera);
+    const px = (pointVector.x+1)*width/2;
+    const py = (1-pointVector.y)*height/2;
+    const nearControls = px > width-60 && py < 132;
+    element.hidden = !labelsVisible || pointVector.z>1 || px<18 || px>width-98 || py<28 || py>height-18 || nearControls;
+    element.style.left=px+'px';
+    element.style.top=py+'px';
+  }
+  function draw(now) {
+    frame = 0;
+    if (transform) {
+      const t=limit((now-transform.start)/transform.duration,0,1);
+      const eased=t*t*(3-2*t);
+      for (const property of Object.keys(view)) view[property]=transform.from[property]+(transform.to[property]-transform.from[property])*eased;
+      if (t===1) transform=null;
+      else redraw();
+    }
+    const a=view.bearing*radians,p=view.pitch*radians;
+    const flat=Math.cos(p)*view.dist;
+    look.set(view.x,view.y,view.z);
+    camera.position.set(view.x+Math.sin(a)*flat,view.y+Math.cos(a)*flat,view.z+Math.sin(p)*view.dist);
+    camera.lookAt(look);
+    camera.updateMatrixWorld();
+    renderer.render(scene,camera);
+    for(const {point,marker} of pointElements) project(marker,point.x,point.y,point.z+20);
+    project(sea,-2680,-2920,2);
+    if (active!=='overview' || view.dist<9000) sea.hidden=true;
+    compass.style.transform='rotate('+(-view.bearing-180)+'deg)';
+    const metersPerPx=2*view.dist*Math.tan(camera.fov*radians/2)/height;
+    const scale=[100,200,500,1000,2000,5000].findLast((size)=>size/metersPerPx<=86)||100;
+    scaleLabel.textContent=scale>=1000?scale/1000+' км':scale+' м';
+    scaleRule.style.width=Math.max(8,scale/metersPerPx)+'px';
+  }
+  function redraw() {
+    if(!frame) frame=requestAnimationFrame(draw);
+  }
+  function resize() {
+    width=stage.clientWidth;
+    height=stage.clientHeight;
+    if (!width || !height) return;
+    camera.aspect=width/height;
+    camera.fov=fieldOfView();
+    camera.updateProjectionMatrix();
+    renderer.setSize(width,height,false);
+    redraw();
+  }
+  function move(to) {
+    const localAngle=(((to.bearing-view.bearing+180)%360+360)%360)-180;
+    transform=reduceMotion.matches?null:{from:{...view},to:{...to,bearing:view.bearing+localAngle},start:performance.now(),duration:740};
+    if(!transform) view={...to};
+    redraw();
+  }
+  function focus(id) {
+    active=id;
+    const point=data.points.find((p)=>p.id===id);
+    const to=point ? {x:point.x,y:point.y,z:point.z,dist:point.dist*(small.matches?1.32:1),bearing:point.bearing,pitch:point.pitch} : overview();
+    for (const button of placelist.querySelectorAll('button')) button.setAttribute('aria-pressed',String(button.dataset.view===id));
+    const details=document.querySelector('.detail');
+    details.querySelector('.detail-title').textContent=point ? point.name : 'Побережье Газипаши';
+    details.querySelector('p').textContent=point ? point.description : overviewDescription;
+    const coords=details.querySelector('.coords');
+    coords.hidden=!point;
+    coords.textContent=point ? point.lat.toFixed(5)+'° N · '+point.lon.toFixed(5)+'° E' : '';
+    move(to);
+  }
+  function zoom(factor) {
+    transform=null;
+    view.dist=limit(view.dist*factor,650,29000);
+    redraw();
+  }
+  placelist.addEventListener('click',(event)=>{
+    const button=event.target.closest('button');
+    if(button) focus(button.dataset.view);
+  });
+  document.querySelector('.compass').addEventListener('click',()=>move({...view,bearing:-180}));
+  for(const button of document.querySelectorAll('[data-zoom]')) {
+    button.addEventListener('click',()=>zoom(button.dataset.zoom==='in'?.73:1.37));
+  }
+  for(const input of document.querySelectorAll('[data-layer]')) {
+    input.addEventListener('change',()=>{
+      if(input.dataset.layer==='labels') labelsVisible=input.checked;
+      else groups[input.dataset.layer].visible=input.checked;
+      redraw();
+    });
+  }
+  const pointers=new Map();
+  function pan(dx,dy) {
+    const a=view.bearing*radians;
+    const scale=view.dist/height*.74;
+    view.x=limit(view.x+Math.cos(a)*dx*scale-Math.sin(a)*dy*scale,-6900,6900);
+    view.y=limit(view.y-Math.sin(a)*dx*scale-Math.cos(a)*dy*scale,-6900,6900);
+  }
+  stage.addEventListener('pointerdown',(event)=>{
+    if(event.target.closest('button')) return;
+    event.preventDefault();
+    stage.focus({preventScroll:true});
+    transform=null;
+    pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    stage.setPointerCapture(event.pointerId);
+    stage.classList.add('dragging');
+  });
+  stage.addEventListener('pointermove',(event)=>{
+    const prev=pointers.get(event.pointerId);
+    if(!prev) return;
+    const dx=event.clientX-prev.x,dy=event.clientY-prev.y;
+    if(pointers.size===2) {
+      const other=[...pointers].find(([id])=>id!==event.pointerId)[1];
+      const prior=Math.hypot(prev.x-other.x,prev.y-other.y);
+      const next=Math.hypot(event.clientX-other.x,event.clientY-other.y);
+      if(next>0 && prior>0) zoom(prior/next);
+      pan(dx/2,dy/2);
+    } else if(event.shiftKey || event.buttons===2) {
+      pan(dx,dy);
+    } else if(pointers.size===1) {
+      view.bearing-=dx*.3;
+      view.pitch=limit(view.pitch+dy*.22,16,85);
+    }
+    pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    redraw();
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    stage.addEventListener(type,(event)=>{
+      pointers.delete(event.pointerId);
+      if(!pointers.size) stage.classList.remove('dragging');
+    });
+  }
+  stage.addEventListener('wheel',(event)=>{
+    event.preventDefault();
+    zoom(Math.exp(limit(event.deltaY,-150,150)*.0026));
+  },{passive:false});
+  stage.addEventListener('contextmenu',(event)=>event.preventDefault());
+  stage.addEventListener('keydown',(event)=>{
+    if(event.target!==stage) return;
+    const moves={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,5],ArrowDown:[0,-5]};
+    if(moves[event.key]) {
+      event.preventDefault();
+      transform=null;
+      view.bearing+=moves[event.key][0];
+      view.pitch=limit(view.pitch+moves[event.key][1],16,85);
+      redraw();
+    } else if(event.key==='+' || event.key==='=') zoom(.73);
+    else if(event.key==='-') zoom(1.37);
+    else if(event.key==='Home') { event.preventDefault(); focus('overview'); }
+  });
+  renderer.domElement.addEventListener('webglcontextlost',(event)=>{
+    event.preventDefault();
+    status.textContent='Графический контекст потерян. Откройте карту заново.';
+    status.hidden=false;
+  });
+  const observer=new ResizeObserver(resize);
+  observer.observe(stage);
+  resize();
+  status.hidden=true;
+  stage.dataset.ready='true';
+}
+init().catch((error)=>{
+  console.error(error);
+  status.textContent='Не удалось открыть 3D-карту. Откройте этот HTML-файл в актуальной версии Chrome, Firefox или Safari с WebGL.';
+});
+</script>
+</body>
+</html>
