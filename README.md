@@ -1,28 +1,32 @@
-# Газипаша в 3D
+# Gazipaşa 3D Map
 
-Картографическая 3D-модель Газипаши, аэропорта GZP и побережья от Айнсултана до пляжа Кору. Размер участка 10,7 × 10,9 км. На карте есть полоса 08/26, терминал, D400, городские кварталы и пляжи Селинус и Кору.
+[**Open the live map**](https://gazipasa-3d.safalex.chatgpt.site) · [Türkçe](docs/README.tr.md) · **English** · [Deutsch](docs/README.de.md) · [Polski](docs/README.pl.md) · [Русский](docs/README.ru.md)
 
-![Общий вид карты Газипаши](output/Gazipasa-GZP-preview.png)
+Explore Gazipaşa, GZP Airport and the Mediterranean coast in Antalya, Türkiye. The map covers 10.7 × 10.9 km and shows runway 08/26, the passenger terminal, the D400 highway, town neighbourhoods, and Selinus and Koru beaches.
 
-## Открыть
+![3D view of Gazipaşa and GZP Airport](output/Gazipasa-GZP-preview.png)
 
-| Файл | Назначение |
+## Explore and download
+
+| File | How to use it |
 | --- | --- |
-| [Gazipasa-GZP-3D.html](output/Gazipasa-GZP-3D.html) | Скачайте и откройте в браузере с WebGL. Карта работает без интернета. Потяните для вращения, используйте колесо или два пальца для приближения. Shift + перетаскивание перемещает карту. |
-| [Gazipasa-GZP-3D.blend](output/Gazipasa-GZP-3D.blend) | Blender 4.3.2. Рельеф, дороги, здания и аэропорт организованы в коллекции. В сцене есть обзорная камера и крупный план GZP. |
-| [Gazipasa-GZP-3D-glb.zip](output/Gazipasa-GZP-3D-glb.zip) | Переносимая модель glTF 2.0 (`.glb`). Архив распаковывается одним файлом, геометрия и материалы внутри него. |
+| [Offline HTML map](output/Gazipasa-GZP-3D.html) | Download and open in a current browser with WebGL. Drag to orbit, scroll or pinch to zoom, and use Shift + drag to pan on desktop. |
+| [Blender project](output/Gazipasa-GZP-3D.blend) | Open in Blender 4.3.2. Terrain, roads, buildings and the airport are grouped in collections. There are cameras for the full map and a close-up of GZP. |
+| [glTF 2.0 model](output/Gazipasa-GZP-3D-glb.zip) | Unzip the self-contained GLB to import the meshes and materials into another 3D editor or engine. |
 
-## Геометрия и данные
+Select Türkçe, English, Deutsch, Polski or Русский from the map's language menu. The map starts in a supported browser language and saves your choice. Use the controls to jump to the airport, town centre or either beach and toggle buildings, roads and labels.
 
-- Границы WGS84 в порядке запад, юг, восток, север — 32.235°, 36.233°, 32.354°, 36.331°. Локальные координаты сцены в метрах относительно 32.2945° E, 36.2820° N.
-- Рельеф увеличен по вертикали в 1,65 раза. Дороги и разметка полосы стилизованы. У большинства зданий высота оценочная, а контур взят из картографических данных.
-- Контуры, дороги и берег — [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Производный картографический слой можно пересобрать из OSM с помощью `generator/download.py` и `generator/build_data.py`.
-- Высоты — [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), [атрибуция поставщиков](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). Уклон ВПП моделируется по [DHMİ, AIP Türkiye](https://www.dhmi.gov.tr/AIPDocuments/LT_AD_2_LTFG_ADC_en.pdf).
-- Браузерная карта содержит [Three.js](https://threejs.org/) под лицензией MIT. Текст лицензии находится в `generator/three-LICENSE` и в сборке HTML.
+## Coverage and data
 
-## Пересборка
+- WGS84 bounds in west, south, east, north order are 32.235° E, 36.233° N, 32.354° E and 36.331° N. Scene coordinates are in metres relative to 32.2945° E, 36.2820° N.
+- Terrain elevations are exaggerated 1.65×. Roads and runway markings are stylised. Most building heights are estimates, with footprints taken from map data.
+- Footprints, roads and shoreline come from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The generator scripts rebuild the derived map layers from OSM.
+- Elevations come from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) with [provider attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The runway grade is modelled using the [DHMİ aerodrome chart](https://www.dhmi.gov.tr/AIPDocuments/LT_AD_2_LTFG_ADC_en.pdf).
+- The browser map uses [Three.js](https://threejs.org/) under the MIT license. The license text is included in [the source](generator/three-LICENSE) and the downloadable HTML.
 
-Выполните из корня проекта в Bash. Нужны Python 3.11+ и Blender 4.3.
+## Build from source
+
+Run from the repository root with Python 3.11+ and Blender 4.3.
 
 ```bash
 python3 -m pip install -r generator/requirements.txt
@@ -34,8 +38,8 @@ blender -b --python-exit-code 1 --python generator/make_blender.py
 blender -b output/Gazipasa-GZP-3D.blend --python-exit-code 1 --python generator/export_glb.py
 ```
 
-Скрипт загружает актуальные данные, поэтому повторная сборка со временем может дать другие контуры и улицы.
+Add `--site-directory dist` to the viewer build for a static website. The website loads compressed map data as a separate binary asset. The standalone HTML embeds the data for offline use. The generator downloads current map data, so later builds can differ.
 
-## Использование в игре
+## Use in a game project
 
-GLB можно импортировать в редактор игрового движка. Для игровой версии понадобится разделить сцену на загружаемые участки, подготовить упрощённые уровни детализации и коллизии и проверять, как машина едет от терминала GZP по D400. Адаптация для GTA VI зависит от появления инструментов импорта для этой игры.
+The GLB can serve as source geometry for an original map. A playable scene would still need streaming regions, levels of detail, collisions and testing, starting with the drive from GZP terminal to the D400. A GTA VI port depends on compatible game import tools becoming available.

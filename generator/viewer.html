@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore Gazipaşa, GZP Airport and the Mediterranean coast in an interactive 3D map of Antalya, Türkiye.">
 <title>Газипаша в 3D · GZP</title>
 <style>
 :root{color-scheme:dark;--bg:#10191e;--panel:#17242a;--map:#15262e;--ink:#f2ecdc;--muted:#a9b5b4;--sub:#8faaa9;--line:#334344;--mint:#9ce3ce;--orange:#ffd094}
@@ -11,12 +12,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,san
 button,a{-webkit-tap-highlight-color:transparent}
 button{color:inherit;font:inherit;cursor:pointer}
 a{color:inherit;text-underline-offset:.18em}
-button:focus-visible,a:focus-visible,.stage:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button:focus-visible,a:focus-visible,select:focus-visible,.stage:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 .shell{max-width:1760px;margin:0 auto;padding:24px clamp(16px,3vw,48px) 15px}
 .masthead{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:19px}
 .tag{color:var(--mint);font-size:10px;font-weight:650;letter-spacing:.18em;text-transform:uppercase}
 h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(42px,5.1vw,76px);letter-spacing:-.05em;line-height:.98;margin:6px 0 0}
 .header-note{padding-bottom:3px;color:var(--muted);font-size:13px;text-align:right}
+.masthead-meta{display:grid;justify-items:end;gap:7px;flex-shrink:0}
+.locale-control{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+.locale-control select{appearance:none;min-height:36px;border:1px solid var(--line);border-radius:7px;background:#17242a;color:var(--ink);font:inherit;padding:5px 25px 5px 9px}
+.locale-select{position:relative}
+.locale-select::after{content:"";position:absolute;right:10px;top:calc(50% - 4px);width:6px;height:6px;border:solid var(--mint);border-width:0 1px 1px 0;transform:rotate(45deg);pointer-events:none}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 302px;gap:14px}
 .stage,.panel{border:1px solid var(--line);border-radius:16px;min-width:0}
 .stage{position:relative;overflow:hidden;height:clamp(495px,calc(100dvh - 172px),840px);background:radial-gradient(ellipse at 42% 34%,#294049 0%,#192e37 47%,#14242d 79%);touch-action:none;isolation:isolate}
@@ -25,6 +31,7 @@ h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(42px,5.1vw,76px);le
 .stage.dragging canvas{cursor:grabbing}
 .marker-layer{pointer-events:none}
 .marker{position:absolute;transform:translate(-9px,calc(-50% - 1px));display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;pointer-events:auto;white-space:nowrap;z-index:2}
+.marker.label-left{flex-direction:row-reverse;transform:translate(calc(-100% + 9px),calc(-50% - 1px))}
 .marker[hidden],.sea-name[hidden],.status[hidden]{display:none}
 .dot{width:16px;height:16px;border-radius:50%;border:1.5px solid #222b26;background:#f0dcad;box-shadow:0 0 0 1px #fff5da8c,0 2px 6px #152027a0;flex:none}
 .marker[data-kind="airport"] .dot{background:var(--orange);width:18px;height:18px}
@@ -52,6 +59,7 @@ h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(42px,5.1vw,76px);le
 .place[aria-pressed="true"]{border-color:#476368;background:#22383b}
 .place .place-title{display:block;font-size:13px;font-weight:650}
 .place small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.place small[hidden]{display:none}
 .place-glyph{display:grid;place-items:center;width:22px;height:22px;color:var(--mint);font-size:16px;flex:none}
 .place[data-kind="airport"] .place-glyph{color:var(--orange)}
 .detail{margin:0;padding:13px 10px 0;border-top:1px solid var(--line)}
@@ -64,6 +72,7 @@ h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(42px,5.1vw,76px);le
 .switch input{accent-color:var(--mint);margin:0;width:15px;height:15px}
 .legend{display:flex;gap:11px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 9px 0;font-size:10px;color:#c0cecc}
 .legend span{display:inline-flex;align-items:center;gap:5px}
+.legend b{font-weight:inherit}
 .legend i{display:inline-block;width:11px;height:3px;border-radius:2px;background:#efb55b}
 .legend span:nth-child(2) i{background:#a5b0aa}
 .legend span:nth-child(3) i{background:#e2d4b8;height:8px;width:8px}
@@ -77,25 +86,29 @@ h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(42px,5.1vw,76px);le
 @media(max-width:660px){
   .shell{padding:17px 11px 12px}
   .masthead{margin-bottom:13px;gap:8px}
-  h1{font-size:clamp(41px,10.5vw,63px)}
+  h1{font-size:clamp(34px,10.1vw,63px)}
   .tag{font-size:9px}
   .header-note{font-size:9px;max-width:104px}
+  .locale-control select{min-height:44px;font-size:14px}
+  .locale-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .layout{display:block}
   .stage{height:clamp(340px,56dvh,540px)}
   .panel{margin-top:9px;padding:13px 10px;gap:9px;border-radius:11px}
   .places{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
-  .place{padding:7px 4px;gap:4px}
-  .place .place-title{font-size:12px}
+  .place{padding:7px 4px;gap:4px;min-height:44px}
+  .place .place-title{font-size:13px}
   .place-glyph{width:16px;font-size:13px}
-  .switches{display:flex;flex-wrap:wrap;gap:9px}
+  .switches{display:flex;flex-wrap:wrap;gap:2px 12px}
+  .switch{min-height:44px;font-size:13px}
   .controls{padding-top:10px}
   .detail{padding-top:9px}
   .map-controls{top:9px;right:9px}
   .map-hint{top:10px;left:9px;font-size:9px;padding:5px 7px}
-  .map-controls button{width:34px;height:34px;font-size:19px}
-  .map-controls .compass{height:41px}
+  .map-controls button{width:44px;height:44px;font-size:21px}
+  .map-controls .compass{height:44px}
   .marker-text{font-size:9px;padding:2px 4px}
   .marker{gap:4px;transform:translate(-6px,-50%)}
+  .marker.label-left{transform:translate(calc(-100% + 6px),-50%)}
   .marker .dot,.marker[data-kind="airport"] .dot{width:12px;height:12px}
   .marker[data-kind="coast"] .dot{width:10px;height:10px;margin-left:1px}
   .sea-name{letter-spacing:.12em}
@@ -106,27 +119,41 @@ h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(42px,5.1vw,76px);le
 <body>
 <main class="shell">
   <header class="masthead">
-    <div><div class="tag">Анталья · Турция</div><h1>Газипаша в 3D</h1></div>
-    <div class="header-note">Город, аэропорт и побережье<br>Участок 10,7 × 10,9 км</div>
+    <div><div class="tag" data-text="region">Анталья · Турция</div><h1 data-text="title">Газипаша в 3D</h1></div>
+    <div class="masthead-meta">
+      <label class="locale-control">
+        <span class="locale-caption" data-text="language">Язык</span>
+        <span class="locale-select">
+          <select id="locale">
+            <option value="ru" lang="ru">Русский</option>
+            <option value="tr" lang="tr">Türkçe</option>
+            <option value="en" lang="en">English</option>
+            <option value="de" lang="de">Deutsch</option>
+            <option value="pl" lang="pl">Polski</option>
+          </select>
+        </span>
+      </label>
+      <div class="header-note"><span data-text="area">Город, аэропорт и побережье</span><br><span data-text="extent">Участок 10,7 × 10,9 км</span></div>
+    </div>
   </header>
   <div class="layout">
-    <section class="stage" tabindex="0" aria-label="Интерактивная трёхмерная карта">
+    <section class="stage" tabindex="0" data-label="mapLabel" aria-label="Интерактивная трёхмерная карта">
       <div class="stage-canvas"></div>
       <div class="marker-layer"></div>
-      <div class="map-hint">Потяните, чтобы повернуть</div>
+      <div class="map-hint" data-text="rotate">Потяните, чтобы повернуть</div>
       <div class="map-controls">
-        <button class="compass" type="button" aria-label="Вернуть север наверх" title="Ориентировать на север"><span class="compass-inner"><span>С</span><i class="arrow"></i></span></button>
-        <button data-zoom="in" type="button" aria-label="Приблизить" title="Приблизить">+</button>
-        <button data-zoom="out" type="button" aria-label="Отдалить" title="Отдалить">−</button>
+        <button class="compass" type="button" data-label="northUp" aria-label="Вернуть север наверх" title="Вернуть север наверх"><span class="compass-inner"><span data-text="north">С</span><i class="arrow"></i></span></button>
+        <button data-zoom="in" type="button" data-label="zoomIn" aria-label="Приблизить" title="Приблизить">+</button>
+        <button data-zoom="out" type="button" data-label="zoomOut" aria-label="Отдалить" title="Отдалить">−</button>
       </div>
       <div class="map-scale"><span class="scale-label"></span><div class="scale-rule"></div></div>
-      <div class="status" role="status">Загружаем 3D-карту…</div>
+      <div class="status" role="status" data-text="loading">Загружаем 3D-карту…</div>
     </section>
-    <aside class="panel" aria-label="Панель карты">
+    <aside class="panel" data-label="mapPanel" aria-label="Панель карты">
       <section>
-        <h2>Куда смотреть</h2>
+        <h2 data-text="places">Куда смотреть</h2>
         <div class="places">
-          <button type="button" class="place" data-view="overview" aria-pressed="true"><span class="place-glyph" aria-hidden="true">⌖</span><span><span class="place-title">Вся карта</span><small>Общий вид</small></span></button>
+          <button type="button" class="place" data-view="overview" aria-pressed="true"><span class="place-glyph" aria-hidden="true">⌖</span><span><span class="place-title" data-text="overview">Вся карта</span><small data-text="overviewSub">Общий вид</small></span></button>
         </div>
       </section>
       <div class="detail" aria-live="polite">
@@ -135,38 +162,90 @@ h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(42px,5.1vw,76px);le
         <p class="coords" hidden></p>
       </div>
       <section class="controls">
-        <h3>Слои карты</h3>
+        <h3 data-text="layers">Слои карты</h3>
         <div class="switches">
-          <label class="switch"><input type="checkbox" data-layer="buildings" checked> Здания</label>
-          <label class="switch"><input type="checkbox" data-layer="roads" checked> Дороги</label>
-          <label class="switch"><input type="checkbox" data-layer="labels" checked> Подписи</label>
+          <label class="switch"><input type="checkbox" data-layer="buildings" checked><span data-text="buildings">Здания</span></label>
+          <label class="switch"><input type="checkbox" data-layer="roads" checked><span data-text="roads">Дороги</span></label>
+          <label class="switch"><input type="checkbox" data-layer="labels" checked><span data-text="labels">Подписи</span></label>
         </div>
       </section>
-      <div class="legend"><span><i></i>D400</span><span><i></i>Лётное поле</span><span><i></i>Здания</span></div>
+      <div class="legend"><span><i></i>D400</span><span><i></i><b data-text="airfield">Лётное поле</b></span><span><i></i><b data-text="buildings">Здания</b></span></div>
     </aside>
   </div>
   <footer class="footer">
-    <div class="sources"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф © Mapzen / AWS Terrain Tiles</a><a href="https://www.dhmi.gov.tr/AIPDocuments/LT_AD_2_LTFG_ADC_en.pdf">Схема аэродрома DHMİ</a></div>
-    <span>Рельеф ×1,65 · Высоты зданий преимущественно оценочные</span>
+    <div class="sources"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" data-text="terrainSource">Рельеф © Mapzen / AWS Terrain Tiles</a><a href="https://www.dhmi.gov.tr/AIPDocuments/LT_AD_2_LTFG_ADC_en.pdf" data-text="airportSource">Схема аэродрома DHMİ</a></div>
+    <span data-text="accuracy">Рельеф ×1,65 · Высоты зданий преимущественно оценочные</span>
   </footer>
 </main>
 <script type="module">
 @@THREE@@
-const compressedData = '@@DATA@@';
+const locales = @@LOCALES@@;
 const stage = document.querySelector('.stage');
 const status = document.querySelector('.status');
+const languageSelect = document.querySelector('#locale');
 const radians = Math.PI / 180;
 const small = matchMedia('(max-width: 660px)');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const limit = (x, min, max) => Math.min(max, Math.max(min, x));
-const bytes = (encoded) => Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0));
+function bytes(encoded) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(encoded);
+  const decoded = atob(encoded);
+  const result = new Uint8Array(decoded.length);
+  for (let i=0;i<decoded.length;i++) result[i]=decoded.charCodeAt(i);
+  return result;
+}
 const fieldOfView = () => stage.clientWidth < 590 ? 47 : 42;
+let locale;
+let messages;
+let formatCoordinate;
+let refreshLocalizedMap = () => {};
+
+function preferredLocale() {
+  let saved;
+  try { saved = localStorage.getItem('gazipasa-map-language'); } catch {}
+  const query = new URLSearchParams(location.search).get('lang');
+  const candidates = [query, saved, ...(navigator.languages ?? [])];
+  return candidates.map(value=>value?.split('-')[0].toLowerCase()).find(value=>Object.hasOwn(locales,value)) ?? 'en';
+}
+
+function localize(language) {
+  locale=language;
+  messages=locales[language];
+  formatCoordinate=new Intl.NumberFormat(language,{minimumFractionDigits:5,maximumFractionDigits:5});
+  document.documentElement.lang=language;
+  document.title=messages.title+' · GZP';
+  languageSelect.value=language;
+  for (const element of document.querySelectorAll('[data-text]')) element.textContent=messages[element.dataset.text];
+  for (const element of document.querySelectorAll('[data-label]')) {
+    const label=messages[element.dataset.label];
+    element.setAttribute('aria-label',label);
+    if (element.hasAttribute('title')) element.title=label;
+  }
+  refreshLocalizedMap();
+}
+
+function showStatus(key) {
+  status.dataset.text=key;
+  status.textContent=messages[key];
+  status.hidden=false;
+}
+
+localize(preferredLocale());
+languageSelect.addEventListener('change',()=>{
+  localize(languageSelect.value);
+  try { localStorage.setItem('gazipasa-map-language',locale); } catch {}
+  const url = new URL(location.href);
+  url.searchParams.set('lang',locale);
+  try { history.replaceState(null,'',url); } catch {}
+});
 
 async function init() {
-  const decompressed = new Blob([bytes(compressedData)]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const compressed = @@MAP_STREAM@@;
+  const decompressed = compressed.pipeThrough(new DecompressionStream('gzip'));
   const data = await new Response(decompressed).json();
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  const mobile = small.matches;
+  const renderer = new THREE.WebGLRenderer({ antialias: !mobile, alpha: true, powerPreference: mobile ? 'default' : 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.35 : 1.65));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
@@ -225,7 +304,6 @@ async function init() {
   const markers = document.querySelector('.marker-layer');
   const sea = document.createElement('span');
   sea.className='sea-name';
-  sea.textContent='СРЕДИЗЕМНОЕ МОРЕ';
   markers.append(sea);
   const placelist = document.querySelector('.places');
   const pointElements = data.points.map((point) => {
@@ -233,12 +311,10 @@ async function init() {
     marker.type = 'button';
     marker.className = 'marker' + (point.kind === 'airport' ? ' lead' : '');
     marker.dataset.kind = point.kind;
-    marker.setAttribute('aria-label','Приблизить: '+point.name);
     const dot = document.createElement('span');
     dot.className='dot';
     const name = document.createElement('span');
     name.className='marker-text';
-    name.textContent=point.name;
     marker.append(dot,name);
     marker.addEventListener('click',() => focus(point.id));
     markers.append(marker);
@@ -255,27 +331,52 @@ async function init() {
     const label=document.createElement('span');
     const labelTitle=document.createElement('span');
     labelTitle.className='place-title';
-    labelTitle.textContent=point.name;
     const labelSub=document.createElement('small');
     labelSub.textContent=point.subtitle;
     label.append(labelTitle,labelSub);
     button.append(glyph,label);
     placelist.append(button);
-    return { point, marker };
+    return { point, marker, name, labelTitle, labelSub };
   });
   const pointVector = new THREE.Vector3();
   const look = new THREE.Vector3();
   const compass = document.querySelector('.compass-inner');
   const scaleLabel = document.querySelector('.scale-label');
   const scaleRule = document.querySelector('.scale-rule');
-  const overviewDescription = 'Выберите место на карте или в списке, чтобы приблизиться.';
+  function localPoint(point) {
+    return messages.points?.[point.id] ?? point;
+  }
+
+  function updateDetails(point) {
+    const details=document.querySelector('.detail');
+    const translated=point ? localPoint(point) : null;
+    details.querySelector('.detail-title').textContent=translated?.name ?? messages.overviewTitle;
+    details.querySelector('p').textContent=translated?.description ?? messages.overviewDescription;
+    const coords=details.querySelector('.coords');
+    coords.hidden=!point;
+    coords.textContent=point ? formatCoordinate.format(point.lat)+'° N · '+formatCoordinate.format(point.lon)+'° E' : '';
+  }
+
+  refreshLocalizedMap=()=>{
+    sea.textContent=messages.sea.toLocaleUpperCase(locale);
+    for (const {point,marker,name,labelTitle,labelSub} of pointElements) {
+      const label=localPoint(point).name;
+      name.textContent=label;
+      labelTitle.textContent=label;
+      labelSub.hidden=labelSub.textContent===label;
+      marker.setAttribute('aria-label',messages.zoomTo.replace('{place}',label));
+    }
+    updateDetails(data.points.find(point=>point.id===active));
+    redraw();
+  };
 
   function project(element,x,y,z) {
     pointVector.set(x,y,z).project(camera);
     const px = (pointVector.x+1)*width/2;
     const py = (1-pointVector.y)*height/2;
-    const nearControls = px > width-60 && py < 132;
-    element.hidden = !labelsVisible || pointVector.z>1 || px<18 || px>width-98 || py<28 || py>height-18 || nearControls;
+    const nearControls = px > width-65 && py < 165;
+    element.hidden = !labelsVisible || pointVector.z>1 || px<18 || px>width-18 || py<28 || py>height-18 || nearControls;
+    if (element.classList.contains('marker')) element.classList.toggle('label-left',px>width-(small.matches?112:145));
     element.style.left=px+'px';
     element.style.top=py+'px';
   }
@@ -301,7 +402,7 @@ async function init() {
     compass.style.transform='rotate('+(-view.bearing-180)+'deg)';
     const metersPerPx=2*view.dist*Math.tan(camera.fov*radians/2)/height;
     const scale=[100,200,500,1000,2000,5000].findLast((size)=>size/metersPerPx<=86)||100;
-    scaleLabel.textContent=scale>=1000?scale/1000+' км':scale+' м';
+    scaleLabel.textContent=scale>=1000?scale/1000+' '+messages.km:scale+' '+messages.m;
     scaleRule.style.width=Math.max(8,scale/metersPerPx)+'px';
   }
   function redraw() {
@@ -328,12 +429,7 @@ async function init() {
     const point=data.points.find((p)=>p.id===id);
     const to=point ? {x:point.x,y:point.y,z:point.z,dist:point.dist*(small.matches?1.32:1),bearing:point.bearing,pitch:point.pitch} : overview();
     for (const button of placelist.querySelectorAll('button')) button.setAttribute('aria-pressed',String(button.dataset.view===id));
-    const details=document.querySelector('.detail');
-    details.querySelector('.detail-title').textContent=point ? point.name : 'Побережье Газипаши';
-    details.querySelector('p').textContent=point ? point.description : overviewDescription;
-    const coords=details.querySelector('.coords');
-    coords.hidden=!point;
-    coords.textContent=point ? point.lat.toFixed(5)+'° N · '+point.lon.toFixed(5)+'° E' : '';
+    updateDetails(point);
     move(to);
   }
   function zoom(factor) {
@@ -417,18 +513,18 @@ async function init() {
   });
   renderer.domElement.addEventListener('webglcontextlost',(event)=>{
     event.preventDefault();
-    status.textContent='Графический контекст потерян. Откройте карту заново.';
-    status.hidden=false;
+    showStatus('contextLost');
   });
   const observer=new ResizeObserver(resize);
   observer.observe(stage);
+  refreshLocalizedMap();
   resize();
   status.hidden=true;
   stage.dataset.ready='true';
 }
 init().catch((error)=>{
   console.error(error);
-  status.textContent='Не удалось открыть 3D-карту. Откройте этот HTML-файл в актуальной версии Chrome, Firefox или Safari с WebGL.';
+  showStatus('mapError');
 });
 </script>
 </body>
