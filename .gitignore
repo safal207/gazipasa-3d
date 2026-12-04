@@ -1,0 +1,6 @@
+__pycache__/
+generator/data/
+generator/map-data.json
+output/*.blend1
+output/*.glb
+.venv/
